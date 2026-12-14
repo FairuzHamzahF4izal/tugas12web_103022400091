@@ -1,36 +1,19 @@
-import { useState } from "react";
+// Ikon hanya didaftarkan di halaman yang memakainya (bukan di landing page).
+import "../ionicons";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Button from "../Components/Atoms/Button";
 import daftarPesanan from "../data/pesananData";
-
-const BULAN = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
+import { hitungTotalPesanan } from "../utils/pesanan";
+import { formatTanggal } from "../utils/tanggal";
 
 const ITEM_PER_HALAMAN = 4;
 
 const formatRupiah = (angka) => "Rp " + angka.toLocaleString("id-ID");
 
-const formatTanggalPanjang = (iso) => {
-  const [t, b, h] = iso.split("-").map(Number);
-  return `${h} ${BULAN[b - 1]} ${t}`;
-};
+const formatTanggalPanjang = (iso) => formatTanggal(iso);
 
-const formatTanggalPendek = (iso) => {
-  const [t, b, h] = iso.split("-").map(Number);
-  return `${h} ${BULAN[b - 1].slice(0, 3)} ${t}`;
-};
+const formatTanggalPendek = (iso) => formatTanggal(iso, { pendek: true });
 
 const hitungSelisihHari = (isoA, isoB) => {
   const msPerHari = 1000 * 60 * 60 * 24;
@@ -53,30 +36,34 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
 
   const tanggalHariIni = tanggalHariIniISO();
 
-  const transaksi = pesanan
-    .filter((item) => item.status === "Selesai")
-    .map((item) => {
-      let total = 0;
-      item.items.forEach((menu) => {
-        total = total + menu.harga * menu.jumlah;
-      });
+  // useMemo: daftar transaksi, pengurutan, dan filter hanya dihitung ulang
+  // kalau data pesanan / filter berubah, bukan setiap kali modal dibuka-tutup
+  // atau halaman berpindah.
+  const transaksi = useMemo(
+    () =>
+      pesanan
+        .filter((item) => item.status === "Selesai")
+        .map((item) => {
+          const total = hitungTotalPesanan(item.items);
 
-      return {
-        id: item.id,
-        pelanggan: item.namaPelanggan,
-        tanggal: tanggalHariIni,
-        jam: item.waktuSelesai || item.waktuMasuk,
-        items: item.items.map((menu) => ({
-          nama: menu.nama,
-          qty: menu.jumlah,
-          harga: menu.harga,
-          keterangan: menu.keterangan,
-        })),
-        metode: item.metodePembayaran,
-        total,
-        status: item.status,
-      };
-    });
+          return {
+            id: item.id,
+            pelanggan: item.namaPelanggan,
+            tanggal: tanggalHariIni,
+            jam: item.waktuSelesai || item.waktuMasuk,
+            items: item.items.map((menu) => ({
+              nama: menu.nama,
+              qty: menu.jumlah,
+              harga: menu.harga,
+              keterangan: menu.keterangan,
+            })),
+            metode: item.metodePembayaran,
+            total,
+            status: item.status,
+          };
+        }),
+    [pesanan, tanggalHariIni],
+  );
 
   const navItems = [
     { label: "Beranda", path: "/dashboard" },
@@ -87,27 +74,35 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
 
   const isActive = (path) => location.pathname === path;
 
-  const urut = [...transaksi].sort((a, b) =>
-    (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam)
+  const urut = useMemo(
+    () =>
+      [...transaksi].sort((a, b) =>
+        (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam)
+      ),
+    [transaksi],
   );
   const tanggalAcuan = urut.length > 0 ? urut[0].tanggal : tanggalHariIni;
 
   const tanggalTampil = filter === "tanggal" && tanggalDipilih ? tanggalDipilih : tanggalAcuan;
 
-  const terfilter = urut.filter((t) => {
-    if (filter === "hari-ini") return t.tanggal === tanggalAcuan;
-    if (filter === "7-hari") {
-      const selisih = hitungSelisihHari(tanggalAcuan, t.tanggal);
-      return selisih >= 0 && selisih < 7;
-    }
-    if (filter === "tanggal" && tanggalDipilih) return t.tanggal === tanggalDipilih;
-    return true;
-  });
+  const terfilter = useMemo(
+    () =>
+      urut.filter((t) => {
+        if (filter === "hari-ini") return t.tanggal === tanggalAcuan;
+        if (filter === "7-hari") {
+          const selisih = hitungSelisihHari(tanggalAcuan, t.tanggal);
+          return selisih >= 0 && selisih < 7;
+        }
+        if (filter === "tanggal" && tanggalDipilih) return t.tanggal === tanggalDipilih;
+        return true;
+      }),
+    [urut, filter, tanggalAcuan, tanggalDipilih],
+  );
 
-  let totalPenjualan = 0;
-  terfilter.forEach((t) => {
-    totalPenjualan = totalPenjualan + t.total;
-  });
+  const totalPenjualan = useMemo(
+    () => terfilter.reduce((total, t) => total + t.total, 0),
+    [terfilter],
+  );
 
   const totalHalaman = Math.max(1, Math.ceil(terfilter.length / ITEM_PER_HALAMAN));
   const mulai = (halaman - 1) * ITEM_PER_HALAMAN;

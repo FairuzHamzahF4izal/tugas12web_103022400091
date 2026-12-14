@@ -1,18 +1,24 @@
+// Ikon hanya didaftarkan di halaman yang memakainya (bukan di landing page).
+import "../ionicons";
+import { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import StatCard from "../Components/Molecules/StatCard";
 import PesananList from "../Components/Organisms/PesananList";
+import { hitungTotalPesanan } from "../utils/pesanan";
 
 const DashboardPage = ({ pesanan, onUbahStatus, isOpen, setIsOpen }) => {
   const location = useLocation();
 
-  let pendapatan = 0;
-  pesanan.forEach((item) => {
-    item.items.forEach((menu) => {
-      pendapatan = pendapatan + menu.harga * menu.jumlah;
-    });
-  });
+  // useMemo: hanya dihitung ulang kalau daftar pesanan berubah.
+  const pendapatan = useMemo(
+    () => pesanan.reduce((total, item) => total + hitungTotalPesanan(item.items), 0),
+    [pesanan],
+  );
 
-  const perluDiproses = pesanan.filter((item) => item.status !== "Selesai");
+  const perluDiproses = useMemo(
+    () => pesanan.filter((item) => item.status !== "Selesai"),
+    [pesanan],
+  );
 
   const today = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",

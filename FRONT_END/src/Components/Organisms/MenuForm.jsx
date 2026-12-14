@@ -1,9 +1,7 @@
 import { useState } from "react";
 import Button from "../Atoms/Button";
-import { api } from "../../lib/api";
 
 const KATEGORI = ["Makanan", "Minuman", "Camilan", "Bahan Baku"];
-const MAKS_TEKS_AI = 500;
 
 const formKosong = {
   nama: "",
@@ -16,8 +14,6 @@ const formKosong = {
 
 const inputClass =
   "w-full rounded-md border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600";
-
-const inputAiClass = "border-amber-400 bg-amber-50";
 
 const labelClass = "mb-2 block text-[11px] font-bold tracking-wide text-gray-900";
 
@@ -33,45 +29,8 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
   const [menyimpan, setMenyimpan] = useState(false);
   const [simpanError, setSimpanError] = useState("");
 
-  const [teksAi, setTeksAi] = useState("");
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState("");
-  const [hasilAi, setHasilAi] = useState(null);
-  const [kolomDariAi, setKolomDariAi] = useState([]);
-
-  const kelasInput = (nama) =>
-    `${inputClass} ${kolomDariAi.includes(nama) ? inputAiClass : ""}`;
-
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
-    setKolomDariAi(kolomDariAi.filter((k) => k !== e.target.name));
-  };
-
-  const isiDenganAi = async () => {
-    setAiError("");
-    setHasilAi(null);
-    setAiLoading(true);
-    try {
-      const hasil = await api("/ai/menu-draft", {
-        method: "POST",
-        body: { teks: teksAi },
-      });
-      const d = hasil.draft;
-      setForm({
-        ...form,
-        nama: d.nama,
-        kategori: d.kategori,
-        harga: d.harga === null ? "" : String(d.harga),
-        deskripsi: d.deskripsi,
-        stokAwal: String(d.stok),
-      });
-      setKolomDariAi(["nama", "kategori", "harga", "deskripsi", "stokAwal"]);
-      setHasilAi({ peringatan: hasil.peringatan, catatan: hasil.catatan });
-    } catch (err) {
-      setAiError(err.message);
-    } finally {
-      setAiLoading(false);
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -122,70 +81,6 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
           </button>
         </div>
 
-        {!isEdit && (
-          <section className="mb-6 rounded-lg border border-dashed border-blue-300 bg-blue-50/60 p-4">
-            <label htmlFor="teks-ai" className={labelClass}>
-              <span className="inline-flex items-center gap-1.5">
-                <ion-icon name="sparkles-outline" />
-                ISI OTOMATIS DENGAN AI (OPSIONAL)
-              </span>
-            </label>
-
-            <textarea
-              id="teks-ai"
-              rows="2"
-              value={teksAi}
-              maxLength={MAKS_TEKS_AI}
-              onChange={(e) => setTeksAi(e.target.value)}
-              placeholder="Contoh: nasi goreng ayam suwir pakai telur, 18rb, stok 20 porsi"
-              className={`${inputClass} bg-white`}
-            />
-
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-gray-500">
-                {teksAi.length}/{MAKS_TEKS_AI} karakter
-              </span>
-
-              <Button
-                variant="outline"
-                onClick={isiDenganAi}
-                disabled={aiLoading || teksAi.trim().length < 5}
-                className="px-4 py-2"
-              >
-                {aiLoading ? "Memproses..." : "Isi dengan AI"}
-              </Button>
-            </div>
-
-            {aiError && (
-              <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {aiError}
-              </p>
-            )}
-          </section>
-        )}
-
-        {hasilAi && (
-          <div
-            role="status"
-            className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
-          >
-            <p className="font-semibold">
-              Draf dari AI, belum tersimpan.
-            </p>
-            <p className="mt-1 text-xs">
-              {hasilAi.catatan} Kolom berwarna kuning diisi AI.
-            </p>
-
-            {hasilAi.peringatan.length > 0 && (
-              <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs">
-                {hasilAi.peringatan.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
         <div className="mb-4">
           <label htmlFor="nama" className={labelClass}>
             NAMA MENU
@@ -199,7 +94,7 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
             placeholder="Contoh: Nasi Uduk Komplit"
             maxLength={100}
             required
-            className={kelasInput("nama")}
+            className={inputClass}
           />
         </div>
 
@@ -213,7 +108,7 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
               name="kategori"
               value={form.kategori}
               onChange={handleChange}
-              className={kelasInput("kategori")}
+              className={inputClass}
             >
               {KATEGORI.map((k) => (
                 <option key={k} value={k}>
@@ -236,7 +131,7 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
               placeholder="15000"
               min="0"
               required
-              className={kelasInput("harga")}
+              className={inputClass}
             />
           </div>
         </div>
@@ -253,7 +148,7 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
             onChange={handleChange}
             placeholder="Contoh: Nasi uduk dengan ayam goreng, telur, dan sambal kacang."
             required
-            className={kelasInput("deskripsi")}
+            className={inputClass}
           />
         </div>
 
@@ -289,7 +184,7 @@ const MenuForm = ({ menuAwal, onSimpan, onClose }) => {
               placeholder="10"
               min="0"
               required
-              className={kelasInput("stokAwal")}
+              className={inputClass}
             />
           </div>
         </div>

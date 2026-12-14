@@ -4,6 +4,10 @@ const RegisterPromo = ({ gambar, judul, deskripsi, statistik }) => {
       <img
         src={gambar}
         alt="Momo Cooking"
+        width="640"
+        height="640"
+        loading="lazy"
+        decoding="async"
         className="mb-4 h-64 w-full rounded-lg object-cover"
       />
 

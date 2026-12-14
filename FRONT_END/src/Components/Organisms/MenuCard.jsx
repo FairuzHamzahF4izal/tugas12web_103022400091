@@ -1,7 +1,8 @@
+import { memo } from "react";
 import Badge from "../Atoms/Badge";
 import Button from "../Atoms/Button";
 
-const MenuCard = ({ nama, kategori, harga, deskripsi, stok, stokAwal, onEdit }) => {
+const MenuCard = ({ nama, kategori, harga, deskripsi, stok, stokAwal, item, onEdit }) => {
   const habis = stok === 0;
   const menipis = stok > 0 && stok <= 3;
 
@@ -87,7 +88,7 @@ const MenuCard = ({ nama, kategori, harga, deskripsi, stok, stokAwal, onEdit }) 
           </p>
         </div>
 
-        <Button variant="outline" onClick={onEdit} className="bg-gray-50">
+        <Button variant="outline" onClick={() => onEdit(item)} className="bg-gray-50">
           <ion-icon name="create-outline" />
           Edit Menu
         </Button>
@@ -96,4 +97,5 @@ const MenuCard = ({ nama, kategori, harga, deskripsi, stok, stokAwal, onEdit }) 
   );
 };
 
-export default MenuCard;
+// React.memo: kartu hanya render ulang kalau props-nya berubah.
+export default memo(MenuCard);

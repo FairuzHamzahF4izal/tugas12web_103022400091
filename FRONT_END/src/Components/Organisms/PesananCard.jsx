@@ -1,6 +1,7 @@
 import Badge from "../Atoms/Badge";
 import Button from "../Atoms/Button";
 import statusPesanan from "../../data/statusPesanan";
+import { hitungTotalPesanan } from "../../utils/pesanan";
 
 const PesananCard = ({
   id,
@@ -16,10 +17,7 @@ const PesananCard = ({
 }) => {
   const info = statusPesanan[status];
 
-  let total = 0;
-  items.forEach((item) => {
-    total = total + item.harga * item.jumlah;
-  });
+  const total = hitungTotalPesanan(items);
 
   const daftarMenu = items.map((item) => item.jumlah + "x " + item.nama).join(", ");
 

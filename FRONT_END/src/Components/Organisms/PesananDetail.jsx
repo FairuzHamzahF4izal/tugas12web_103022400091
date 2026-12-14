@@ -1,5 +1,6 @@
 import Button from "../Atoms/Button";
 import statusPesanan from "../../data/statusPesanan";
+import { hitungTotalPesanan } from "../../utils/pesanan";
 
 const PesananDetail = ({ pesanan, onAksi }) => {
   if (!pesanan) {
@@ -12,10 +13,7 @@ const PesananDetail = ({ pesanan, onAksi }) => {
 
   const info = statusPesanan[pesanan.status];
 
-  let subtotal = 0;
-  pesanan.items.forEach((item) => {
-    subtotal = subtotal + item.harga * item.jumlah;
-  });
+  const subtotal = hitungTotalPesanan(pesanan.items);
 
   let teksBayar = "QRIS Lunas";
   let warnaBayar = "bg-gray-100 text-gray-900";

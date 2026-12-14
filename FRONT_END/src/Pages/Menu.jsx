@@ -1,13 +1,20 @@
-import { useEffect, useState } from "react";
+// Ikon hanya didaftarkan di halaman yang memakainya (bukan di landing page).
+import "../ionicons";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import MenuStatCard from "../Components/Molecules/MenuStatCard";
 import MenuList from "../Components/Organisms/MenuList";
 import MenuForm from "../Components/Organisms/MenuForm";
 import Button from "../Components/Atoms/Button";
+import { useDebounce } from "../hooks/useDebounce";
+import { filterMenu } from "../utils/menu";
 
 const Menu = ({ menu, menuError, onMuatMenu, onTambahMenu, onUbahMenu, isOpen }) => {
   const [showForm, setShowForm] = useState(false);
   const [menuDipilih, setMenuDipilih] = useState(null);
+  const [kataKunci, setKataKunci] = useState("");
+  // Debounce: filter baru dijalankan 300 ms setelah pengguna berhenti mengetik.
+  const kataKunciDebounced = useDebounce(kataKunci, 300);
   const location = useLocation();
 
   const navItems = [
@@ -23,22 +30,32 @@ const Menu = ({ menu, menuError, onMuatMenu, onTambahMenu, onUbahMenu, isOpen })
     onMuatMenu();
   }, [onMuatMenu]);
 
-  const menuAktif = menu.filter((item) => item.stok > 0);
+  // useMemo: statistik dan hasil pencarian hanya dihitung ulang
+  // kalau data menu / kata kunci (yang sudah di-debounce) berubah.
+  const { jumlahMenuAktif, totalPorsi } = useMemo(
+    () => ({
+      jumlahMenuAktif: menu.filter((item) => item.stok > 0).length,
+      totalPorsi: menu.reduce((total, item) => total + item.stok, 0),
+    }),
+    [menu],
+  );
 
-  let totalPorsi = 0;
-  menu.forEach((item) => {
-    totalPorsi = totalPorsi + item.stok;
-  });
+  const menuTampil = useMemo(
+    () => filterMenu(menu, kataKunciDebounced),
+    [menu, kataKunciDebounced],
+  );
 
   const bukaFormTambah = () => {
     setMenuDipilih(null);
     setShowForm(true);
   };
 
-  const bukaFormEdit = (item) => {
+  // useCallback: fungsi tetap sama antar-render, jadi MenuCard (React.memo)
+  // tidak ikut render ulang saat pengguna mengetik di kolom pencarian.
+  const bukaFormEdit = useCallback((item) => {
     setMenuDipilih(item);
     setShowForm(true);
-  };
+  }, []);
 
   const tutupForm = () => {
     setShowForm(false);
@@ -135,7 +152,7 @@ const Menu = ({ menu, menuError, onMuatMenu, onTambahMenu, onUbahMenu, isOpen })
         <section className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MenuStatCard
             title="Total Menu Aktif"
-            value={menuAktif.length + " Menu"}
+            value={jumlahMenuAktif + " Menu"}
             caption="Siap dipesan pembeli"
             icon="checkmark-circle-outline"
             warnaAngka="text-gray-900"
@@ -173,7 +190,33 @@ const Menu = ({ menu, menuError, onMuatMenu, onTambahMenu, onUbahMenu, isOpen })
             </p>
           )}
 
-          <MenuList menu={menu} onEdit={bukaFormEdit} />
+          <div className="mb-4">
+            <label htmlFor="cari-menu" className="sr-only">
+              Cari menu
+            </label>
+            <input
+              id="cari-menu"
+              type="search"
+              value={kataKunci}
+              onChange={(e) => setKataKunci(e.target.value)}
+              placeholder="Cari nama, kategori, atau deskripsi menu..."
+              className="w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-600"
+            />
+            {kataKunciDebounced.trim() && (
+              <p className="mt-2 text-xs text-gray-600">
+                {menuTampil.length} dari {menu.length} menu cocok dengan "
+                {kataKunciDebounced.trim()}"
+              </p>
+            )}
+          </div>
+
+          <MenuList
+            menu={menuTampil}
+            onEdit={bukaFormEdit}
+            teksKosong={
+              menu.length > 0 ? "Menu tidak ditemukan" : "Belum ada data Menu"
+            }
+          />
         </section>
       </main>
 

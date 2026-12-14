@@ -1,11 +1,11 @@
 import MenuCard from "./MenuCard";
 
-const MenuList = ({ menu, onEdit }) => {
+const MenuList = ({ menu, onEdit, teksKosong = "Belum ada data Menu" }) => {
   if (menu.length === 0) {
     return (
       <div className="rounded-lg border border-gray-200 bg-white px-5 py-16 text-center">
         <h3 className="text-base font-bold text-gray-900 sm:text-lg">
-          Belum ada data Menu
+          {teksKosong}
         </h3>
       </div>
     );
@@ -22,7 +22,8 @@ const MenuList = ({ menu, onEdit }) => {
           deskripsi={item.deskripsi}
           stok={item.stok}
           stokAwal={item.stokAwal}
-          onEdit={() => onEdit(item)}
+          item={item}
+          onEdit={onEdit}
         />
       ))}
     </div>

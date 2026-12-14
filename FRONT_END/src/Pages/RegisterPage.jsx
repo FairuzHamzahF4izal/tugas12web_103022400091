@@ -1,6 +1,9 @@
+// Ikon hanya didaftarkan di halaman yang memakainya (bukan di landing page).
+import "../ionicons";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import momoMasak from "../assets/momo masak.png";
+import momoMasak from "../assets/momo-masak.webp";
+import { validasiRegistrasi } from "../utils/validasi";
 import FormInput from "../Components/Molecules/FormInput";
 import Button from "../Components/Atoms/Button";
 import RegisterPromo from "../Components/Organisms/RegisterPromo";
@@ -36,8 +39,15 @@ const RegisterPage = () => {
     e.preventDefault();
     setError("");
 
-    if (password !== konfirmasiPassword) {
-      setError("Konfirmasi kata sandi tidak sama");
+    const errors = validasiRegistrasi({
+      nama: namaOwner,
+      email,
+      password,
+      konfirmasiPassword,
+    });
+    const pesanError = Object.values(errors);
+    if (pesanError.length > 0) {
+      setError(pesanError[0]);
       return;
     }
 

@@ -1,14 +1,23 @@
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import LandingPage from "./Pages/LandingPage";
-import LoginPage from "./Pages/LoginPage";
-import RegisterPage from "./Pages/RegisterPage";
-import Dashboard from "./Pages/DashboardPage";
-import Pesanan from "./Pages/Pesanan";
-import Menu from "./Pages/Menu";
-import Riwayat from "./Pages/Riwayat";
 import RequireAuth from "./Components/RequireAuth";
+
+// Halaman selain landing dimuat terpisah (code splitting), jadi
+// halaman utama tidak perlu mengunduh JavaScript halaman lain.
+const LoginPage = lazy(() => import("./Pages/LoginPage"));
+const RegisterPage = lazy(() => import("./Pages/RegisterPage"));
+const Dashboard = lazy(() => import("./Pages/DashboardPage"));
+const Pesanan = lazy(() => import("./Pages/Pesanan"));
+const Menu = lazy(() => import("./Pages/Menu"));
+const Riwayat = lazy(() => import("./Pages/Riwayat"));
+
+const Memuat = () => (
+  <div className="flex min-h-screen items-center justify-center text-sm text-gray-500">
+    Memuat...
+  </div>
+);
 import daftarPesanan from "./data/pesananData";
 import { api } from "./lib/api";
 
@@ -42,15 +51,15 @@ function App() {
     }
   }, []);
 
-  const tambahMenu = async (menuBaru) => {
+  const tambahMenu = useCallback(async (menuBaru) => {
     const disimpan = await api("/menu", {
       method: "POST",
       body: keBodyApi(menuBaru),
     });
     setMenu((lama) => [...lama, dariApi(disimpan, menuBaru.stokAwal)]);
-  };
+  }, []);
 
-  const ubahMenu = async (menuDiubah) => {
+  const ubahMenu = useCallback(async (menuDiubah) => {
     const disimpan = await api(`/menu/${menuDiubah.id}`, {
       method: "PATCH",
       body: keBodyApi(menuDiubah),
@@ -60,7 +69,7 @@ function App() {
         item.id === disimpan.id ? dariApi(disimpan, item.stokAwal) : item,
       ),
     );
-  };
+  }, []);
 
   const ubahStatusPesanan = (id) => {
     const statusBerikutnya = {
@@ -93,50 +102,52 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/dashboard"
-          element={
-            <RequireAuth>
-              <Dashboard pesanan={pesanan} onUbahStatus={ubahStatusPesanan} isOpen={isOpen} setIsOpen={setIsOpen} />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/pesanan"
-          element={
-            <RequireAuth>
-              <Pesanan pesanan={pesanan} onUbahStatus={ubahStatusPesanan} isOpen={isOpen} />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/menu"
-          element={
-            <RequireAuth>
-              <Menu
-                menu={menu}
-                menuError={menuError}
-                onMuatMenu={muatMenu}
-                onTambahMenu={tambahMenu}
-                onUbahMenu={ubahMenu}
-                isOpen={isOpen}
-              />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/riwayat-transaksi"
-          element={
-            <RequireAuth>
-              <Riwayat pesanan={pesanan} isOpen={isOpen} />
-            </RequireAuth>
-          }
-        />
-      </Routes>
+      <Suspense fallback={<Memuat />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <RequireAuth>
+                <Dashboard pesanan={pesanan} onUbahStatus={ubahStatusPesanan} isOpen={isOpen} setIsOpen={setIsOpen} />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/pesanan"
+            element={
+              <RequireAuth>
+                <Pesanan pesanan={pesanan} onUbahStatus={ubahStatusPesanan} isOpen={isOpen} />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/menu"
+            element={
+              <RequireAuth>
+                <Menu
+                  menu={menu}
+                  menuError={menuError}
+                  onMuatMenu={muatMenu}
+                  onTambahMenu={tambahMenu}
+                  onUbahMenu={ubahMenu}
+                  isOpen={isOpen}
+                />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/riwayat-transaksi"
+            element={
+              <RequireAuth>
+                <Riwayat pesanan={pesanan} isOpen={isOpen} />
+              </RequireAuth>
+            }
+          />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

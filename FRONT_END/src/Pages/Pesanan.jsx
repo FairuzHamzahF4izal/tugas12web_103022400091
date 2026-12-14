@@ -1,3 +1,5 @@
+// Ikon hanya didaftarkan di halaman yang memakainya (bukan di landing page).
+import "../ionicons";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import TabPesanan from "../Components/Molecules/TabPesanan";
